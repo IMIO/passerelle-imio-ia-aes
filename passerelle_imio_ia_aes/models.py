@@ -45,6 +45,8 @@ from passerelle.utils.jsonresponse import APIError
 from calendra.europe import Belgium
 from datetime import datetime
 from .utils import enrich_activity_items
+from .utils import format_overview_invoices
+from .utils import format_payable_invoices
 from .utils import JOURS
 from .utils import MOIS
 from .utils import resolve_activity_date_range_with_floor
@@ -2380,38 +2382,63 @@ class ApimsAesConnector(BaseResource):
         name="parents",
         methods=["get"],
         perm="can_access",
-        description="Lister les factures d'un parent",
+        description="Lister les rappels et les factures d'un parent (page des factures)",
         parameters={
             "parent_id": PARENT_PARAM,
         },
-        example_pattern="{parent_id}/invoices/",
-        pattern=r"^(?P<parent_id>\d+)/invoices/$",
+        example_pattern="{parent_id}/invoices/overview/",
+        pattern=r"^(?P<parent_id>\d+)/invoices/overview/$",
         display_category="Parent",
-        cache_duration=300
+        cache_duration=300,
     )
-    def list_invoices(self, request, parent_id):
+    def invoices_overview(self, request, parent_id):
+        return format_overview_invoices(self._get_invoices(parent_id))
+
+    @endpoint(
+        name="parents",
+        methods=["get"],
+        perm="can_access",
+        description="Lister les rappels et les factures à payer d'un parent (formulaires de paiement)",
+        parameters={
+            "parent_id": PARENT_PARAM,
+        },
+        example_pattern="{parent_id}/invoices/payable/",
+        pattern=r"^(?P<parent_id>\d+)/invoices/payable/$",
+        display_category="Parent",
+    )
+    def invoices_payable(self, request, parent_id):
+        # Pas de cache : une liste périmée dans un formulaire permettrait de payer deux fois.
+        return {"data": format_payable_invoices(self._get_invoices(parent_id))}
+
+    def _get_invoices(self, parent_id):
         url = f"{self.server_url}/{self.aes_instance}/parents/{parent_id}/invoices"
-        return self.requests.get(url).json()
+        response = self.requests.get(url)
+        response.raise_for_status()
+        return response.json()
 
     @endpoint(
         name="parents",
         methods=["post"],
         perm="can_access",
-        description="Payer une facture",
+        description="Payer une facture ou un rappel",
         parameters={
             "parent_id": PARENT_PARAM,
-            "invoice_id": {
+            "item_type": {
+                "example_value": "invoices",
+                "description": "Type de l'élément à payer : invoices ou reminders",
+            },
+            "item_id": {
                 "example_value": 1,
-                "description": "Identifiant d'une facture d'un parent",
+                "description": "Identifiant de la facture ou du rappel d'un parent",
             },
         },
-        example_pattern="{parent_id}/invoices/{invoice_id}/pay",
-        pattern=r"^(?P<parent_id>\d+)/invoices/(?P<invoice_id>\d+)/pay$",
+        example_pattern="{parent_id}/{item_type}/{item_id}/pay",
+        pattern=r"^(?P<parent_id>\d+)/(?P<item_type>invoices|reminders)/(?P<item_id>\d+)/pay$",
         display_category="Parent",
     )
-    def pay_invoice(self, request, parent_id, invoice_id):
+    def pay_item(self, request, parent_id, item_type, item_id):
         post_data = json.loads(request.body)
-        url = f"{self.server_url}/{self.aes_instance}/parents/{parent_id}/invoices/{invoice_id}/pay"
+        url = f"{self.server_url}/{self.aes_instance}/parents/{parent_id}/{item_type}/{item_id}/pay"
         payment = {
             "date": post_data["date"],
             "type": "online",

@@ -1,6 +1,13 @@
 Changelog
 =========
 
+3.6.0
+------------------
+
+- [PP-801] Added: invoices/overview/ endpoint (reminders and invoices page, cache 300 s) and invoices/payable/ endpoint (payment forms, no cache)
+- [PP-801] Changed: the pay endpoint also pays a reminder ({invoices|reminders}/{id}/pay)
+- [PP-801] Removed: the invoices/ listing endpoint, replaced by overview and payable (to deploy together with imio-ts-aes and imio-publik-themes)
+
 3.5.0
 ------------------
 

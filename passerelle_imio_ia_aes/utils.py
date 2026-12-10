@@ -122,3 +122,42 @@ def enrich_activity_items(items: list) -> list:
         d = date.fromisoformat(item['date'])
         item['group_by'] = f"{JOURS[d.weekday()]} {d.day} {MOIS[d.month - 1]} {d.year}".capitalize()
     return items
+
+
+def _typed_id(invoice_type: str, record_id: int) -> str:
+    return f"{invoice_type}-{record_id}"
+
+
+def _with_typed_id(invoice_type: str, invoice: dict) -> dict:
+    return dict(invoice, id=_typed_id(invoice_type, invoice["id"]))
+
+
+def format_overview_invoices(portal_invoices: dict) -> dict:
+    """La page des factures (Combo) : ce que renvoie AES, avec les identifiants `<type>-<id>` de ce qui se paie et la liste de ceux à payer d'un coup."""
+    items = portal_invoices["items"]
+    reminders = [_with_typed_id("reminder", reminder) for reminder in items["reminders"]]
+    unpaid_invoices = [_with_typed_id("invoice", invoice) for invoice in items["unpaid_invoices"]]
+    return {
+        **portal_invoices,
+        "pay_all_ids": [payable_invoice["id"] for payable_invoice in reminders + unpaid_invoices],
+        "items": dict(items, reminders=reminders, unpaid_invoices=unpaid_invoices),
+    }
+
+
+def format_payable_invoices(portal_invoices: dict) -> list:
+    """La liste des factures et rappels à payer (WCS) : `id` et `text` sont ce que WCS attend."""
+    items = portal_invoices["items"]
+    payable_invoices = [("reminder", reminder) for reminder in items["reminders"]] + [
+        ("invoice", invoice) for invoice in items["unpaid_invoices"]
+    ]
+    return [
+        {
+            "id": _typed_id(invoice_type, payable_invoice["id"]),
+            "text": payable_invoice["number"],
+            "type": invoice_type,
+            "record_id": payable_invoice["id"],
+            "due_amount": payable_invoice["due_amount"],
+            "activity_categories": payable_invoice["activity_categories"],
+        }
+        for invoice_type, payable_invoice in payable_invoices
+    ]
