@@ -35,6 +35,7 @@ from django.db import models
 from django.conf import settings
 from django.http import Http404, HttpResponse, HttpResponseBadRequest, HttpResponseNotAllowed
 from django.urls import path, reverse
+from django.utils.formats import number_format
 from django.core.exceptions import MultipleObjectsReturned
 from datetime import date, datetime, timedelta, time
 from dateutil.relativedelta import relativedelta
@@ -1301,11 +1302,12 @@ class ApimsAesConnector(BaseResource):
                         meal_date,
                         parent_id,
                     )
+                    meal_price = number_format(meal["price"], decimal_pos=2)
                     menus.append(
                         {
                             "id": meal_id,
                             "date": menu["date"],
-                            "text": f"{meal_date:%d/%m/%Y} : {meal['name']}",
+                            "text": f"{meal_date:%d/%m/%Y} : {meal['name']} à {meal_price} €",
                             "text_calendar": meal["name"],
                             "type": meal["regime"],
                             "meal_id": meal["meal_id"],
