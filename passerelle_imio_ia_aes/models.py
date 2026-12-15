@@ -1291,20 +1291,22 @@ class ApimsAesConnector(BaseResource):
         }
         menus = []
         for menu in response.json()["items"]:
+            meal_date = datetime.strptime(menu["date"], "%Y-%m-%d").date()
             for meal in menu["meal_ids"]:
                 if isinstance(meal, dict):
                     meal_id = f"_{self.reverse_date(menu['date'], '-')}_{meal['regime']}-{meal['activity_id']}"
                     registration = registrations.get(meal_id)
                     disabled, disabling_reason = self.set_disabled_on_meal(
                         registration,
-                        datetime.strptime(menu["date"], "%Y-%m-%d").date(),
+                        meal_date,
                         parent_id,
                     )
                     menus.append(
                         {
                             "id": meal_id,
                             "date": menu["date"],
-                            "text": meal["name"],
+                            "text": f"{meal_date:%d/%m/%Y} : {meal['name']}",
+                            "text_calendar": meal["name"],
                             "type": meal["regime"],
                             "meal_id": meal["meal_id"],
                             "price": meal["price"],
