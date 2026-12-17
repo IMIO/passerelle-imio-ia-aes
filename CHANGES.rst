@@ -1,6 +1,13 @@
 Changelog
 =========
 
+3.6.0
+------------------
+
+- [PPBDC-1184] Added: date in the meal text of the month menu
+- [PPBDC-1184] Added: text_calendar key in the month menu, with the meal name only
+- [PPBDC-1183] Added: unit price in the meal text of the month menu
+
 3.5.0
 ------------------
 
